@@ -1,26 +1,28 @@
 import { userSchema, type LoginInput, type RegisterInput, type User } from "@lexi/shared";
-import { Effect } from "effect";
 
-import { apiRequest, decode, type ApiError } from "./http";
+import { apiRequest, decode } from "./http";
 
-export function registerUser(input: RegisterInput): Effect.Effect<User, ApiError> {
-  return apiRequest("/auth/register", {
+export async function registerUser(input: RegisterInput): Promise<User> {
+  const data = await apiRequest("/auth/register", {
     method: "POST",
     body: JSON.stringify(input),
-  }).pipe(Effect.flatMap((data) => decode(userSchema, data)));
+  });
+  return decode(userSchema, data);
 }
 
-export function loginUser(input: LoginInput): Effect.Effect<User, ApiError> {
-  return apiRequest("/auth/login", {
+export async function loginUser(input: LoginInput): Promise<User> {
+  const data = await apiRequest("/auth/login", {
     method: "POST",
     body: JSON.stringify(input),
-  }).pipe(Effect.flatMap((data) => decode(userSchema, data)));
+  });
+  return decode(userSchema, data);
 }
 
-export function logoutUser(): Effect.Effect<void, ApiError> {
-  return apiRequest("/auth/logout", { method: "POST" }).pipe(Effect.asVoid);
+export async function logoutUser(): Promise<void> {
+  await apiRequest("/auth/logout", { method: "POST" });
 }
 
-export function fetchMe(): Effect.Effect<User, ApiError> {
-  return apiRequest("/auth/me", { method: "GET" }).pipe(Effect.flatMap((data) => decode(userSchema, data)));
+export async function fetchMe(signal?: AbortSignal): Promise<User> {
+  const data = await apiRequest("/auth/me", { method: "GET", signal });
+  return decode(userSchema, data);
 }
