@@ -1,11 +1,12 @@
 import { zValidator } from "@hono/zod-validator";
-import { addCardSchema, updateCardSchema, type Card } from "@lexi/shared";
+import { addCardSchema, updateCardSchema } from "@lexi/shared";
 import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 
 import { db } from "../db/client";
 import { cards, words } from "../db/schema";
+import { toCard, type WordRow } from "../lib/card-response";
 import { DictionaryUnavailableError, lookupWord, WordNotFoundError } from "../lib/dictionary";
 import { requireAuth, type AuthVariables } from "../middleware/auth";
 
@@ -14,28 +15,6 @@ export const cardsRoutes = new Hono<{ Variables: AuthVariables }>();
 cardsRoutes.use("*", requireAuth);
 
 const cardIdParam = zValidator("param", z.object({ id: z.uuid() }));
-
-type CardRow = typeof cards.$inferSelect;
-type WordRow = typeof words.$inferSelect;
-
-function toCard(card: CardRow, word: WordRow): Card {
-  return {
-    id: card.id,
-    note: card.note,
-    easeFactor: card.easeFactor,
-    intervalDays: card.intervalDays,
-    repetitions: card.repetitions,
-    dueAt: card.dueAt.toISOString(),
-    createdAt: card.createdAt.toISOString(),
-    word: {
-      term: word.term,
-      partOfSpeech: word.partOfSpeech,
-      definition: word.definition,
-      example: word.example,
-      audioUrl: word.audioUrl,
-    },
-  };
-}
 
 // Returns the cached word, looking it up and caching it first if nobody has added it before.
 async function findOrFetchWord(term: string): Promise<WordRow> {
