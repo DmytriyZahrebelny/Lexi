@@ -2,8 +2,11 @@ import js from "@eslint/js";
 import unicorn from "eslint-plugin-unicorn";
 import { config, configs } from "typescript-eslint";
 
+// Packages whose only export is a default one, so a default import is the only option.
+const DEFAULT_ONLY_PACKAGES = ["next/link"];
+
 const NO_DEFAULT_IMPORT = {
-  selector: "ImportDefaultSpecifier",
+  selector: `ImportDeclaration${DEFAULT_ONLY_PACKAGES.map((name) => `[source.value!='${name}']`).join("")} > ImportDefaultSpecifier`,
   message: "Use a named import instead of a default import.",
 };
 

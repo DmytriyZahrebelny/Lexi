@@ -1,14 +1,12 @@
 "use client";
 
 import { Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
-import { useLogout, useMe } from "../lib/query/auth";
+import { useMe } from "../../lib/query/auth";
 
 export default function DashboardPage() {
-  const router = useRouter();
   const me = useMe();
-  const logout = useLogout();
 
   if (me.isPending) {
     return (
@@ -31,13 +29,8 @@ export default function DashboardPage() {
       <Typography variant="h5" component="h1">
         Welcome back, {me.data.email}
       </Typography>
-      <Button
-        variant="outlined"
-        sx={{ alignSelf: "flex-start" }}
-        disabled={logout.isPending}
-        onClick={() => logout.mutate(undefined, { onSuccess: () => router.push("/login") })}
-      >
-        Log out
+      <Button component={Link} href="/words" variant="contained" sx={{ alignSelf: "flex-start" }}>
+        Manage your words
       </Button>
     </Stack>
   );

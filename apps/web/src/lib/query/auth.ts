@@ -13,7 +13,9 @@ export function useMe() {
   });
 }
 
-function setMe(queryClient: QueryClient, user: User | null) {
+// Each session starts from an empty cache, so one user's cards never show up for the next user in the same tab.
+function startSession(queryClient: QueryClient, user: User | null) {
+  queryClient.removeQueries();
   queryClient.setQueryData(meQueryKey, user);
 }
 
@@ -21,7 +23,7 @@ export function useRegister() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: RegisterInput) => registerUser(input),
-    onSuccess: (user) => setMe(queryClient, user),
+    onSuccess: (user) => startSession(queryClient, user),
   });
 }
 
@@ -29,7 +31,7 @@ export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: LoginInput) => loginUser(input),
-    onSuccess: (user) => setMe(queryClient, user),
+    onSuccess: (user) => startSession(queryClient, user),
   });
 }
 
@@ -37,6 +39,6 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: logoutUser,
-    onSuccess: () => setMe(queryClient, null),
+    onSuccess: () => startSession(queryClient, null),
   });
 }
