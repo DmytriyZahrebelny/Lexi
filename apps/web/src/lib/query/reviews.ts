@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { fetchDueCards, submitReview } from "../api/reviews";
 import { cardsQueryKey } from "./cards";
+import { statsQueryKey } from "./stats";
 
 export const dueCardsQueryKey = ["reviews", "due"] as const;
 
@@ -23,7 +24,11 @@ export function useSubmitReview() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: ReviewInput) => submitReview(input),
-    // The card's schedule changed, so the words list is out of date.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: cardsQueryKey }),
+    // The card's schedule changed, so the words list and the dashboard stats are out of date.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: cardsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: statsQueryKey }),
+      ]),
   });
 }

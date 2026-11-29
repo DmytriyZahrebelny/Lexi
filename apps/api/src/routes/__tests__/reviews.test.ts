@@ -5,10 +5,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../../app";
 import { db, pool } from "../../db/client";
 import { cards, reviews, words } from "../../db/schema";
-import { createSignedInUser, postJson } from "../../test-utils/http";
+import { createSignedInUser, createSignedInUserInTimezone, postJson } from "../../test-utils/http";
 import { resetDatabase } from "../../test-utils/reset-database";
+import { DAY_MS, MINUTE_MS, offset, tokyoMidnightToday } from "../../test-utils/time";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const UNKNOWN_CARD_ID = "00000000-0000-4000-8000-000000000000";
 
 async function insertCard(userId: string, term: string, dueAt: Date, createdAt = new Date()) {
@@ -51,17 +51,19 @@ describe("authentication", () => {
 });
 
 describe("GET /reviews/due", () => {
-  it("returns the user's cards that are due, most overdue first, with their words", async () => {
-    const { user, cookie } = await createSignedInUser();
+  it("returns the user's cards due by the end of their local day, most overdue first, with their words", async () => {
+    const { user, cookie } = await createSignedInUserInTimezone("Asia/Tokyo");
+    const endOfTokyoToday = offset(tokyoMidnightToday(), DAY_MS);
     await insertCard(user.id, "recent", secondsFromNow(-60));
     await insertCard(user.id, "overdue", secondsFromNow(-3 * 24 * 60 * 60));
-    await insertCard(user.id, "future", secondsFromNow(60));
+    await insertCard(user.id, "later-today", offset(endOfTokyoToday, -MINUTE_MS));
+    await insertCard(user.id, "tomorrow", offset(endOfTokyoToday, MINUTE_MS));
 
     const response = await getDue(cookie);
 
     expect(response.status).toBe(200);
     const due = cardListSchema.parse(await response.json());
-    expect(due.map((card) => card.word.term)).toEqual(["overdue", "recent"]);
+    expect(due.map((card) => card.word.term)).toEqual(["overdue", "recent", "later-today"]);
     expect(due[0]!.word.definition).toBe("The meaning of overdue.");
   });
 
@@ -155,9 +157,18 @@ describe("POST /reviews", () => {
     expect(await (await getDue(cookie)).json()).toEqual([]);
   });
 
-  it("rejects grading a card that isn't due yet, changing nothing", async () => {
-    const { user, cookie } = await createSignedInUser();
-    const card = await insertCard(user.id, "serendipity", secondsFromNow(60));
+  it("accepts grading a card that is due later today", async () => {
+    const { user, cookie } = await createSignedInUserInTimezone("Asia/Tokyo");
+    const card = await insertCard(user.id, "serendipity", offset(tokyoMidnightToday(), DAY_MS - MINUTE_MS));
+
+    const response = await postJson("/reviews", { cardId: card.id, grade: "good" }, cookie);
+
+    expect(response.status).toBe(200);
+  });
+
+  it("rejects grading a card that isn't due until a later day, changing nothing", async () => {
+    const { user, cookie } = await createSignedInUserInTimezone("Asia/Tokyo");
+    const card = await insertCard(user.id, "serendipity", offset(tokyoMidnightToday(), DAY_MS + MINUTE_MS));
 
     const response = await postJson("/reviews", { cardId: card.id, grade: "good" }, cookie);
 

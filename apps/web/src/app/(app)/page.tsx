@@ -1,37 +1,95 @@
 "use client";
 
-import { Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Paper, Stack, Typography } from "@mui/material";
 import Link from "next/link";
 
-import { useMe } from "../../lib/query/auth";
+import { getErrorMessage } from "../../lib/errors";
+import { useStats } from "../../lib/query/stats";
 
-export default function DashboardPage() {
-  const me = useMe();
+export function DashboardPage() {
+  const stats = useStats();
 
-  if (me.isPending) {
+  if (stats.isPending) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", pt: 8 }}>
-        <CircularProgress />
+        <CircularProgress aria-label="Loading your progress" />
       </Box>
     );
   }
 
-  if (me.isError) {
+  if (stats.isError) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", pt: 8 }}>
-        <Typography>Please log in to continue.</Typography>
+      <Box sx={{ maxWidth: 720, mx: "auto", pt: 4, px: 2 }}>
+        <Alert severity="error">{getErrorMessage(stats.error)}</Alert>
       </Box>
+    );
+  }
+
+  const { dueToday, learned, total, streak } = stats.data;
+
+  if (total === 0) {
+    return (
+      <Stack spacing={2} sx={{ maxWidth: 720, mx: "auto", pt: 8, px: 2, alignItems: "flex-start" }}>
+        <Typography variant="h4" component="h1">
+          Welcome to Lexi
+        </Typography>
+        <Typography color="text.secondary">
+          Add the English words you want to learn, and Lexi will schedule reviews so they stick.
+        </Typography>
+        <Button component={Link} href="/words" variant="contained">
+          Add your first word
+        </Button>
+      </Stack>
     );
   }
 
   return (
-    <Stack spacing={2} sx={{ maxWidth: 480, mx: "auto", pt: 8, px: 2 }}>
-      <Typography variant="h5" component="h1">
-        Welcome back, {me.data.email}
+    <Stack spacing={3} sx={{ maxWidth: 720, mx: "auto", py: 4, px: 2 }}>
+      <Typography variant="h4" component="h1">
+        Today
       </Typography>
-      <Button component={Link} href="/words" variant="contained" sx={{ alignSelf: "flex-start" }}>
-        Manage your words
-      </Button>
+
+      <Box
+        component="dl"
+        sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 2, m: 0 }}
+      >
+        <StatTile label="Due today" value={dueToday} />
+        <StatTile label="Learned" value={learned} detail={`of ${total} ${total === 1 ? "word" : "words"}`} />
+        <StatTile label="Day streak" value={streak} />
+      </Box>
+
+      {dueToday > 0 ? (
+        <Button component={Link} href="/review" variant="contained" size="large" sx={{ alignSelf: "flex-start" }}>
+          Start review
+        </Button>
+      ) : (
+        <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
+          <Button variant="contained" size="large" disabled>
+            Start review
+          </Button>
+          <Typography color="text.secondary">You're all caught up for today.</Typography>
+        </Stack>
+      )}
     </Stack>
   );
 }
+
+function StatTile({ label, value, detail }: { label: string; value: number; detail?: string }) {
+  return (
+    <Paper variant="outlined" sx={{ p: 2 }}>
+      <Typography component="dt" variant="body2" color="text.secondary">
+        {label}
+      </Typography>
+      <Typography component="dd" variant="h3" sx={{ m: 0 }}>
+        {value}
+        {detail && (
+          <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+            {detail}
+          </Typography>
+        )}
+      </Typography>
+    </Paper>
+  );
+}
+
+export default DashboardPage;
