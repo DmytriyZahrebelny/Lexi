@@ -19,7 +19,8 @@ export function RegisterPage() {
   } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema) });
 
   const onSubmit = handleSubmit((values) => {
-    registerMutation.mutate(values, {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    registerMutation.mutate({ ...values, timezone }, {
       onSuccess: () => router.push("/"),
     });
   });
