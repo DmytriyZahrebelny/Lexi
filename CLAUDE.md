@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Lexi is a vocabulary-learning app: users add English words, the backend enriches each one via a dictionary lookup (definition, part of speech, example sentence, audio), and words are reviewed in flashcard sessions scheduled by the SM-2 spaced-repetition algorithm. See `PRD.md` for full product scope and decisions. The SM-2 review engine and word management are not implemented yet — only auth is built so far.
+Lexi is a vocabulary-learning app: users add English words, the backend enriches each one via a dictionary lookup (definition, part of speech, example sentence, audio), and words are reviewed in flashcard sessions scheduled by the SM-2 spaced-repetition algorithm. See `docs/PRD.md` for full product scope and decisions. The SM-2 review engine and word management are not implemented yet — only auth is built so far.
 
 pnpm workspace monorepo:
 - `apps/api` — Hono + Drizzle ORM + `pg`, PostgreSQL, TypeScript.
