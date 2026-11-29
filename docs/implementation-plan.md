@@ -202,7 +202,7 @@ Shared: `reviewSchema` (`{ cardId, grade: reviewGradeSchema }`).
 | Route | Behaviour |
 |---|---|
 | `GET /reviews/due?limit=20` | Cards with `due_at <= now()`, oldest first, with their word. |
-| `POST /reviews` | In one transaction: lock the card with `SELECT … FOR UPDATE`, run `scheduleReview`, update the card, insert the `reviews` row. Returns the updated card. `404` if the card isn't the user's. |
+| `POST /reviews` | In one transaction: lock the card with `SELECT … FOR UPDATE`, run `scheduleReview`, update the card, insert the `reviews` row. Returns the updated card. `404` if the card isn't the user's. `409` if the card isn't due, so a repeated submission (double click, retry) can't advance the schedule twice. This fits D6: the client shows an Again card again without sending another grade. |
 
 Tests cover:
 - the due queue includes and excludes cards correctly at the time boundary
