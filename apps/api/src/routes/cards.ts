@@ -7,7 +7,9 @@ import { z } from "zod";
 import { db } from "../db/client";
 import { cards, words } from "../db/schema";
 import { toCard, type WordRow } from "../lib/card-response";
+import { clientIp } from "../lib/client-ip";
 import { DictionaryUnavailableError, lookupWord, WordNotFoundError } from "../lib/dictionary";
+import { rateLimit } from "../lib/rate-limit";
 import { requireAuth, type AuthVariables } from "../middleware/auth";
 
 export const cardsRoutes = new Hono<{ Variables: AuthVariables }>();
@@ -15,6 +17,17 @@ export const cardsRoutes = new Hono<{ Variables: AuthVariables }>();
 cardsRoutes.use("*", requireAuth);
 
 const cardIdParam = zValidator("param", z.object({ id: z.uuid() }));
+
+const HOUR_MS = 60 * 60 * 1000;
+
+// Adding a word can call the outside dictionary API, so cap it per user and per address.
+const addCardUserLimit = rateLimit<{ Variables: AuthVariables }>({
+  name: "add-card-user",
+  limit: 100,
+  windowMs: HOUR_MS,
+  key: (c) => c.get("userId"),
+});
+const addCardIpLimit = rateLimit({ name: "add-card-ip", limit: 300, windowMs: HOUR_MS, key: clientIp });
 
 // Returns the cached word, looking it up and caching it first if nobody has added it before.
 async function findOrFetchWord(term: string): Promise<WordRow> {
@@ -33,7 +46,7 @@ async function findOrFetchWord(term: string): Promise<WordRow> {
   return word;
 }
 
-cardsRoutes.post("/", zValidator("json", addCardSchema), async (c) => {
+cardsRoutes.post("/", addCardIpLimit, addCardUserLimit, zValidator("json", addCardSchema), async (c) => {
   const userId = c.get("userId");
   const { term } = c.req.valid("json");
 
@@ -45,6 +58,7 @@ cardsRoutes.post("/", zValidator("json", addCardSchema), async (c) => {
       return c.json({ error: "Word not found" }, 404);
     }
     if (error instanceof DictionaryUnavailableError) {
+      console.error(`Dictionary lookup failed for "${term}": ${error.message}`, error.cause ?? "");
       return c.json({ error: "The dictionary is unavailable. Try again in a moment." }, 502);
     }
     throw error;

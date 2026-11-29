@@ -247,9 +247,9 @@ Tests cover:
 
 ## PR 10 — Production hardening (before first deploy)
 
-- **Cookie / domain layout.** The session cookie is `SameSite=Lax` and `proxy.ts` reads it on the web origin. So the API must be same-site with the web app, e.g. `app.lexi.example` and `api.lexi.example` with the cookie `Domain=.lexi.example`, or proxied under the web origin through a Next.js rewrite. Pick one, document it in `CLAUDE.md`, and make the cookie `domain` configurable through env.
-- **Rate limiting.** Limit `POST /auth/login`, `POST /auth/register` and `POST /cards`, which calls the outside dictionary API. Per IP, plus per user for `/cards`.
-- **Logging.** Errors from the dictionary client.
+- **Cookie / domain layout (decided: proxy through Next).** The browser only talks to the web origin; `next.config.ts` rewrites `/api/*` to `API_ORIGIN`. The session cookie is host-only on the web domain, so no cookie `Domain` setting or production CORS is needed, and it works on any host. Documented under "Production" in `CLAUDE.md`.
+- **Rate limiting (decided: in memory, one API instance).** `POST /auth/register` 10/hour per IP; `POST /auth/login` 30/15 min per IP and 10/15 min per email; `POST /cards` 300/hour per IP and 100/hour per user. Next's rewrite doesn't add `X-Forwarded-For`, so the API trusts it only up to `TRUSTED_PROXY_HOPS` (the proxies in front of the web app). The per-email and per-user limits work whatever the IP setup.
+- **Logging.** Dictionary outages are logged in `POST /cards`; unhandled errors are logged by `app.onError`, which answers a generic `500`.
 - **Accepted limitation:** logout doesn't revoke the JWT, so a stolen token stays valid for its 30-day lifetime. Revisit if needed, e.g. with a `token_version` column on `users`.
 
 ## Out of scope for this plan
