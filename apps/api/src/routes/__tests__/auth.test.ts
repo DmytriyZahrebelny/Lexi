@@ -143,3 +143,58 @@ describe("POST /auth/logout", () => {
     expect(response.headers.get("set-cookie")).toMatch(new RegExp(`${SESSION_COOKIE_NAME}=;.*Max-Age=0`, "i"));
   });
 });
+
+describe("rate limits", () => {
+  function fromIp(ip: string, path: string, body: unknown) {
+    return app.request(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": ip },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it("blocks an account after 10 login attempts in 15 minutes, even with the right password", async () => {
+    await register();
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const response = await fromIp(`203.0.113.${attempt}`, "/auth/login", { ...credentials, password: "wrong-password" });
+      expect(response.status).toBe(401);
+    }
+
+    const response = await fromIp("203.0.113.99", "/auth/login", { ...credentials, email: "USER@example.com" });
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).not.toBeNull();
+  });
+
+  it("blocks an address after 30 login attempts in 15 minutes, across accounts", async () => {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const response = await fromIp("203.0.113.7", "/auth/login", { ...credentials, email: `user${attempt}@example.com` });
+      expect(response.status).toBe(401);
+    }
+
+    expect((await fromIp("203.0.113.7", "/auth/login", credentials)).status).toBe(429);
+    expect((await fromIp("203.0.113.8", "/auth/login", { ...credentials, email: "other@example.com" })).status).toBe(401);
+  });
+
+  it("blocks an address after 10 registration attempts in an hour", async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      // Invalid bodies still count: the limit runs before validation.
+      expect((await fromIp("203.0.113.7", "/auth/register", { email: "nope" })).status).toBe(400);
+    }
+
+    expect((await fromIp("203.0.113.7", "/auth/register", credentials)).status).toBe(429);
+    expect((await fromIp("203.0.113.8", "/auth/register", credentials)).status).toBe(201);
+  });
+});
+
+describe("malformed requests", () => {
+  it("answers 400, not 500, for a body that isn't JSON", async () => {
+    const response = await app.request("/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{not json",
+    });
+
+    expect(response.status).toBe(400);
+  });
+});

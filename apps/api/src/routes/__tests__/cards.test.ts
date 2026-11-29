@@ -118,14 +118,46 @@ describe("POST /cards", () => {
     expect(await db.select().from(cards)).toHaveLength(0);
   });
 
-  it("returns 502 when the dictionary is unavailable", async () => {
+  it("returns 502 and logs the failure when the dictionary is unavailable", async () => {
     const { cookie } = await createSignedInUser();
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     lookupWordMock.mockRejectedValue(new DictionaryUnavailableError("Could not reach the dictionary"));
 
     const response = await postJson("/cards", { term: "serendipity" }, cookie);
 
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: "The dictionary is unavailable. Try again in a moment." });
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('Dictionary lookup failed for "serendipity": Could not reach the dictionary'),
+      expect.anything(),
+    );
+    consoleError.mockRestore();
+  });
+
+  it("returns a generic 500 and logs unexpected errors", async () => {
+    const { cookie } = await createSignedInUser();
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    lookupWordMock.mockRejectedValue(new Error("boom"));
+
+    const response = await postJson("/cards", { term: "serendipity" }, cookie);
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Something went wrong. Please try again." });
+    expect(consoleError).toHaveBeenCalledWith("Unhandled error on POST /cards", expect.any(Error));
+    consoleError.mockRestore();
+  });
+
+  it("limits each user to 100 additions an hour", async () => {
+    const { cookie } = await createSignedInUser();
+    const other = await createSignedInUser("other@example.com");
+    for (let attempt = 0; attempt < 100; attempt++) {
+      // Invalid terms still count: the limit runs before validation, so no lookups are needed here.
+      expect((await postJson("/cards", { term: "123" }, cookie)).status).toBe(400);
+    }
+
+    expect((await postJson("/cards", { term: "serendipity" }, cookie)).status).toBe(429);
+    expect(lookupWordMock).not.toHaveBeenCalled();
+    expect((await postJson("/cards", { term: "serendipity" }, other.cookie)).status).toBe(201);
   });
 
   it.each(["", "word123", "a".repeat(65)])("rejects the invalid term %j without a lookup", async (term) => {

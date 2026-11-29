@@ -6,17 +6,36 @@ import { deleteCookie, setCookie } from "hono/cookie";
 
 import { db } from "../db/client";
 import { users } from "../db/schema";
+import { clientIp } from "../lib/client-ip";
 import { hashPassword, verifyPassword } from "../lib/password";
+import { rateLimit } from "../lib/rate-limit";
 import { createSessionToken, SESSION_COOKIE_NAME, sessionCookieOptions } from "../lib/session";
 import { requireAuth, type AuthVariables } from "../middleware/auth";
 
 export const authRoutes = new Hono<{ Variables: AuthVariables }>();
 
+const MINUTE_MS = 60 * 1000;
+
+const registerLimit = rateLimit({ name: "register-ip", limit: 10, windowMs: 60 * MINUTE_MS, key: clientIp });
+const loginIpLimit = rateLimit({ name: "login-ip", limit: 30, windowMs: 15 * MINUTE_MS, key: clientIp });
+// Per account as well, so password guessing is capped even when attempts come from many addresses (or when the
+// API can't see client addresses because no trusted proxy is configured). Runs after validation, so the body
+// is known to be valid; the email is normalized the same way loginSchema does.
+const loginEmailLimit = rateLimit({
+  name: "login-email",
+  limit: 10,
+  windowMs: 15 * MINUTE_MS,
+  key: async (c) => {
+    const { email } = await c.req.json<{ email: string }>();
+    return email.trim().toLowerCase();
+  },
+});
+
 function toUser(row: { id: string; email: string; createdAt: Date }): User {
   return { id: row.id, email: row.email, createdAt: row.createdAt.toISOString() };
 }
 
-authRoutes.post("/register", zValidator("json", registerSchema), async (c) => {
+authRoutes.post("/register", registerLimit, zValidator("json", registerSchema), async (c) => {
   const { email, password, timezone } = c.req.valid("json");
 
   const existing = await db.query.users.findFirst({ where: eq(users.email, email) });
@@ -36,7 +55,7 @@ authRoutes.post("/register", zValidator("json", registerSchema), async (c) => {
   return c.json(toUser(user), 201);
 });
 
-authRoutes.post("/login", zValidator("json", loginSchema), async (c) => {
+authRoutes.post("/login", loginIpLimit, zValidator("json", loginSchema), loginEmailLimit, async (c) => {
   const { email, password } = c.req.valid("json");
 
   const user = await db.query.users.findFirst({ where: eq(users.email, email) });
