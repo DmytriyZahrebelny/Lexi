@@ -1,8 +1,10 @@
 import { userSchema } from "@lexi/shared";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { app } from "../../app";
-import { pool } from "../../db/client";
+import { db, pool } from "../../db/client";
+import { users } from "../../db/schema";
 import { SESSION_COOKIE_NAME } from "../../lib/session";
 import { resetDatabase } from "../../test-utils/reset-database";
 
@@ -46,6 +48,26 @@ describe("POST /auth/register", () => {
     const response = await register({ ...credentials, email: "  User@Example.COM " });
 
     expect(userSchema.parse(await response.json()).email).toBe("user@example.com");
+  });
+
+  it("stores the timezone sent at register", async () => {
+    await register({ ...credentials, timezone: "Europe/Kyiv" });
+
+    const user = await db.query.users.findFirst({ where: eq(users.email, credentials.email) });
+    expect(user?.timezone).toBe("Europe/Kyiv");
+  });
+
+  it("defaults the timezone to UTC when none is sent", async () => {
+    await register();
+
+    const user = await db.query.users.findFirst({ where: eq(users.email, credentials.email) });
+    expect(user?.timezone).toBe("UTC");
+  });
+
+  it("rejects an unknown timezone", async () => {
+    const response = await postJson("/auth/register", { ...credentials, timezone: "Mars/Olympus_Mons" });
+
+    expect(response.status).toBe(400);
   });
 
   it("rejects an email that is already registered, regardless of case", async () => {

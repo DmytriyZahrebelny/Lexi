@@ -17,7 +17,7 @@ function toUser(row: { id: string; email: string; createdAt: Date }): User {
 }
 
 authRoutes.post("/register", zValidator("json", registerSchema), async (c) => {
-  const { email, password } = c.req.valid("json");
+  const { email, password, timezone } = c.req.valid("json");
 
   const existing = await db.query.users.findFirst({ where: eq(users.email, email) });
   if (existing) {
@@ -25,7 +25,7 @@ authRoutes.post("/register", zValidator("json", registerSchema), async (c) => {
   }
 
   const passwordHash = await hashPassword(password);
-  const [user] = await db.insert(users).values({ email, passwordHash }).returning();
+  const [user] = await db.insert(users).values({ email, passwordHash, timezone }).returning();
   if (!user) {
     return c.json({ error: "Failed to create user" }, 500);
   }

@@ -44,9 +44,30 @@ describe("registerSchema", () => {
   });
 });
 
+describe("registerSchema timezone", () => {
+  const credentials = { email: "user@example.com", password: "correct-horse" };
+
+  it("is optional", () => {
+    expect(registerSchema.parse(credentials).timezone).toBeUndefined();
+  });
+
+  it("accepts an IANA timezone", () => {
+    expect(registerSchema.parse({ ...credentials, timezone: "Europe/Kyiv" }).timezone).toBe("Europe/Kyiv");
+  });
+
+  it("rejects an unknown timezone", () => {
+    expect(registerSchema.safeParse({ ...credentials, timezone: "Mars/Olympus_Mons" }).success).toBe(false);
+  });
+});
+
 describe("loginSchema", () => {
-  it("has the same shape as registerSchema", () => {
+  it("accepts the same credentials as registerSchema", () => {
     const input = { email: "user@example.com", password: "correct-horse" };
     expect(loginSchema.safeParse(input).success).toBe(true);
+  });
+
+  it("strips a timezone, which only applies at register", () => {
+    const result = loginSchema.parse({ email: "user@example.com", password: "correct-horse", timezone: "Europe/Kyiv" });
+    expect(result).not.toHaveProperty("timezone");
   });
 });

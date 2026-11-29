@@ -8,6 +8,13 @@
       "when": 1788702609093,
       "tag": "0000_kind_giant_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795982936711,
+      "tag": "0001_mushy_kabuki",
+      "breakpoints": true
     }
   ]
 }
