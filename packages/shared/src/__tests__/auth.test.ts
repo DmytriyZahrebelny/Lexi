@@ -11,6 +11,22 @@ describe("registerSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("trims and lowercases the email", () => {
+    const result = registerSchema.parse({
+      email: "  User@Example.COM ",
+      password: "correct-horse",
+    });
+    expect(result.email).toBe("user@example.com");
+  });
+
+  it("leaves the password untouched", () => {
+    const result = registerSchema.parse({
+      email: "user@example.com",
+      password: "  Correct-Horse  ",
+    });
+    expect(result.password).toBe("  Correct-Horse  ");
+  });
+
   it("rejects an invalid email", () => {
     const result = registerSchema.safeParse({
       email: "not-an-email",
