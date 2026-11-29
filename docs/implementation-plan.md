@@ -11,7 +11,7 @@ These are the defaults the PRs below are built on. Change them here before the P
 | D1 | How the four buttons map to SM-2 grades (0–5) | Again = 1, Hard = 3, Good = 4, Easy = 5. Plain SM-2: Hard still passes but lowers the ease factor. | PR 3 |
 | D2 | What counts as "learned" | A card whose `interval_days` is at least 21. | PR 9 |
 | D3 | Day boundary for "due today" and the streak | Store an IANA `timezone` on `users` (default `UTC`). The browser sends `Intl.DateTimeFormat().resolvedOptions().timeZone` at register. | PR 2, PR 9 |
-| D4 | Dictionary result with several meanings | Keep the first meaning that has a definition, the first example found, and the first non-empty audio URL. | PR 4 |
+| D4 | Dictionary result with several meanings | Keep the first meaning that has a definition and its first definition, that definition's own example (or none, rather than borrowing one from another sense), and the first non-empty audio URL. | PR 4 |
 | D5 | Dictionary lookup finds nothing | Reject with 404 "Word not found". Manual entry is post-MVP. | PR 5 |
 | D6 | A card graded Again during a session | The server schedules it for tomorrow (SM-2). The client also shows it again at the end of the current session, without sending another grade. | PR 8 |
 | D7 | Dictionary provider | [Free Dictionary API](https://dictionaryapi.dev/) (`https://api.dictionaryapi.dev/api/v2/entries/en/<word>`): free, no key, includes audio. | PR 4 |
@@ -156,7 +156,7 @@ export async function lookupWord(term: string): Promise<DictionaryEntry>;
 
 - `fetch` with `AbortSignal.timeout(5000)`.
 - 404 → `WordNotFoundError`. Network error, timeout, 5xx, or a response that doesn't match the schema → `DictionaryUnavailableError`.
-- Validate the response with a local zod schema, then pick the fields per D4. Normalize protocol-relative audio URLs (`//ssl.gstatic.com/...`) to `https:`.
+- Validate the response with a local zod schema, then pick the fields per D4. Words with several entries (e.g. "bank") are flattened in order. Normalize protocol-relative audio URLs (`//ssl.gstatic.com/...`) to `https:`.
 - Unit tests stub `fetch` with saved JSON fixtures in `__tests__/fixtures/`:
   - a normal word
   - a word with several meanings
