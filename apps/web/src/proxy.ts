@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const SESSION_COOKIE_NAME = "lexi_session";
-const PROTECTED_PATHS = ["/", "/words"];
+const PROTECTED_PATHS = ["/", "/words", "/review"];
 const AUTH_ONLY_PATHS = ["/login", "/register"];
 
 export function proxy(request: NextRequest) {
@@ -20,5 +20,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/words", "/login", "/register"],
+  matcher: ["/", "/words", "/review", "/login", "/register"],
 };
