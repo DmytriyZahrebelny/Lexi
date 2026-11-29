@@ -34,11 +34,12 @@ beforeEach(() => {
 });
 
 describe("AppHeader", () => {
-  it("links to the dashboard and the words page, marking the current one", () => {
+  it("links to the dashboard, words and review pages, marking the current one", () => {
     pathname = "/words";
     renderHeader();
 
     expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute("href", "/review");
     expect(screen.getByRole("link", { name: "Words" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
   });

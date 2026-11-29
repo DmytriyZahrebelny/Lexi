@@ -9,6 +9,7 @@ import { useLogout } from "../../lib/query/auth";
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard" },
   { href: "/words", label: "Words" },
+  { href: "/review", label: "Review" },
 ];
 
 export function AppHeader() {
