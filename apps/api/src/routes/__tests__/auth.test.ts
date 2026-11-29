@@ -6,25 +6,10 @@ import { app } from "../../app";
 import { db, pool } from "../../db/client";
 import { users } from "../../db/schema";
 import { SESSION_COOKIE_NAME } from "../../lib/session";
+import { postJson, sessionCookie } from "../../test-utils/http";
 import { resetDatabase } from "../../test-utils/reset-database";
 
 const credentials = { email: "user@example.com", password: "correct-horse" };
-
-function postJson(path: string, body: unknown) {
-  return app.request(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-function sessionCookie(response: Response): string {
-  const match = response.headers.get("set-cookie")?.match(new RegExp(`${SESSION_COOKIE_NAME}=([^;]+)`));
-  if (!match) {
-    throw new Error("Response did not set a session cookie");
-  }
-  return `${SESSION_COOKIE_NAME}=${match[1]}`;
-}
 
 async function register(body: unknown = credentials) {
   const response = await postJson("/auth/register", body);
