@@ -136,9 +136,9 @@ function ReviewSession({
         {cards.length === 0 ? (
           <>
             <Typography variant="h5" component="h1">
-              Nothing to review right now
+              Nothing left to review today
             </Typography>
-            <Typography color="text.secondary">Add more words, or come back when your next words are due.</Typography>
+            <Typography color="text.secondary">Add more words, or come back tomorrow.</Typography>
             <Button component={Link} href="/words" variant="contained">
               Add words
             </Button>

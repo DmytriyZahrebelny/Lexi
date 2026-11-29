@@ -62,11 +62,11 @@ afterEach(() => {
 });
 
 describe("ReviewPage", () => {
-  it("says there is nothing to review when no cards are due", async () => {
+  it("says there is nothing to review when no cards are due today", async () => {
     vi.mocked(fetchDueCards).mockResolvedValue([]);
     renderPage();
 
-    expect(await screen.findByRole("heading", { name: "Nothing to review right now" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Nothing left to review today" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add words" })).toHaveAttribute("href", "/words");
   });
 

@@ -2,6 +2,7 @@ import type { AddCardInput, Card } from "@lexi/shared";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { addCard, deleteCard, fetchCards, updateCardNote } from "../api/cards";
+import { statsQueryKey } from "./stats";
 
 export const cardsQueryKey = ["cards"] as const;
 
@@ -21,7 +22,10 @@ export function useAddCard() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: AddCardInput) => addCard(input),
-    onSuccess: (card) => updateCachedCards(queryClient, (cards) => [card, ...cards]),
+    onSuccess: (card) => {
+      updateCachedCards(queryClient, (cards) => [card, ...cards]);
+      return queryClient.invalidateQueries({ queryKey: statsQueryKey });
+    },
   });
 }
 
@@ -38,6 +42,9 @@ export function useDeleteCard() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteCard(id),
-    onSuccess: (_, id) => updateCachedCards(queryClient, (cards) => cards.filter((card) => card.id !== id)),
+    onSuccess: (_, id) => {
+      updateCachedCards(queryClient, (cards) => cards.filter((card) => card.id !== id));
+      return queryClient.invalidateQueries({ queryKey: statsQueryKey });
+    },
   });
 }

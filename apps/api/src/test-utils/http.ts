@@ -25,7 +25,11 @@ export function sessionCookie(response: Response): string {
 
 // Inserts a user and signs a session for them directly, skipping /auth/register's bcrypt cost.
 export async function createSignedInUser(email = "user@example.com") {
-  const [user] = await db.insert(users).values({ email, passwordHash: "not-a-real-hash" }).returning();
+  return createSignedInUserInTimezone("UTC", email);
+}
+
+export async function createSignedInUserInTimezone(timezone: string, email = "user@example.com") {
+  const [user] = await db.insert(users).values({ email, passwordHash: "not-a-real-hash", timezone }).returning();
   const token = await createSessionToken(user!.id);
   return { user: user!, cookie: `${SESSION_COOKIE_NAME}=${token}` };
 }

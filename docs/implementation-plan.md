@@ -15,6 +15,7 @@ These are the defaults the PRs below are built on. Change them here before the P
 | D5 | Dictionary lookup finds nothing | Reject with 404 "Word not found". Manual entry is post-MVP. | PR 5 |
 | D6 | A card graded Again during a session | The server schedules it for tomorrow (SM-2). The client also shows it again at the end of the current session, without sending another grade. | PR 8 |
 | D7 | Dictionary provider | [Free Dictionary API](https://dictionaryapi.dev/) (`https://api.dictionaryapi.dev/api/v2/entries/en/<word>`): free, no key, includes audio. | PR 4 |
+| D8 | When a card can be reviewed | Any time on its due date in the user's local timezone, not only after its exact due time. Intervals are whole days, so a few hours early barely matters, and the dashboard's "due today" count then matches what the review page offers. | PR 7, PR 9 |
 
 ## PR overview
 
@@ -201,8 +202,8 @@ Shared: `reviewSchema` (`{ cardId, grade: reviewGradeSchema }`).
 
 | Route | Behaviour |
 |---|---|
-| `GET /reviews/due?limit=20` | Cards with `due_at <= now()`, oldest first, with their word. |
-| `POST /reviews` | In one transaction: lock the card with `SELECT … FOR UPDATE`, run `scheduleReview`, update the card, insert the `reviews` row. Returns the updated card. `404` if the card isn't the user's. `409` if the card isn't due, so a repeated submission (double click, retry) can't advance the schedule twice. This fits D6: the client shows an Again card again without sending another grade. |
+| `GET /reviews/due?limit=20` | Cards due before the end of the user's local day (D8), oldest first, with their word. |
+| `POST /reviews` | In one transaction: lock the card with `SELECT … FOR UPDATE`, run `scheduleReview`, update the card, insert the `reviews` row. Returns the updated card. `404` if the card isn't the user's. `409` if the card isn't due today (D8), so a repeated submission (double click, retry) can't advance the schedule twice. This fits D6: the client shows an Again card again without sending another grade. |
 
 Tests cover:
 - the due queue includes and excludes cards correctly at the time boundary
